@@ -1,0 +1,6 @@
+# Local secrets for wrangler dev / preview — never commit.
+# Copy to .dev.vars and set real values (match Key Vault cf-worker-shared-secret).
+
+APP_ENV=development
+MOODLE_JWT_SECRET=dev-shared-secret-change-me
+MOODLE_WEBHOOK_HMAC_SECRET=dev-shared-secret-change-me

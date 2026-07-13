@@ -1,4 +1,4 @@
-import type { Env, MoodleJwtClaims, TutorRequestBody } from '../types';
+import type { Env, MoodleJwtClaims, TutorRequestBody, UsageTier } from '../types';
 import { AuthError, validateJwt } from '../auth';
 import {
 	buildTutorCacheKey,
@@ -12,6 +12,7 @@ import { TUTOR_SYSTEM_PROMPT, TUTOR_SYSTEM_PROMPT_VERSION } from '../prompts';
 import { embedQuery } from '../rag/embed';
 import { assembleTutorSystemPrompt, ragChunksFingerprint } from '../rag/prompt';
 import { fetchRagChunks } from '../rag/retrieve';
+import { buildTokenUsage, checkUsageBudget, recordUsage, UsageLimitError } from '../usage';
 import { contextToJson, postTranscriptWebhook } from '../webhook';
 
 function sseFrame(data: unknown): Uint8Array {
@@ -30,6 +31,10 @@ function replayCachedAsSse(cached: string): ReadableStream<Uint8Array> {
 			controller.close();
 		},
 	});
+}
+
+function resolveTier(claims: MoodleJwtClaims): UsageTier {
+	return claims.tier === 'premium' ? 'premium' : 'standard';
 }
 
 export async function handleTutor(
@@ -64,6 +69,8 @@ export async function handleTutor(
 	const userMessage = body.messages.at(-1)?.content ?? '';
 	const context = body.context ?? claims.context;
 	const contextJson = contextToJson(context);
+	const tier = resolveTier(claims);
+	const userId = claims.sub;
 
 	const authHeader = request.headers.get('Authorization') ?? '';
 	const jwt = authHeader.replace(/^Bearer\s+/i, '');
@@ -83,6 +90,16 @@ export async function handleTutor(
 	}
 
 	const systemPrompt = assembleTutorSystemPrompt(TUTOR_SYSTEM_PROMPT, ragChunks, body.learner_context);
+	const promptMaterial = systemPrompt + JSON.stringify(body.messages);
+	try {
+		await checkUsageBudget(env, userId, tier, buildTokenUsage(promptMaterial, '').promptTokens);
+	} catch (error) {
+		if (error instanceof UsageLimitError) {
+			return Response.json({ error: 'Daily token budget exceeded' }, { status: 429 });
+		}
+		throw error;
+	}
+
 	const cacheKey = await buildTutorCacheKey(
 		TUTOR_SYSTEM_PROMPT_VERSION,
 		contextJson,
@@ -92,17 +109,26 @@ export async function handleTutor(
 
 	const cached = await getCachedResponse(env, cacheKey);
 	if (cached) {
+		const usage = buildTokenUsage(userMessage, cached);
 		ctx.waitUntil(
-			postTranscriptWebhook(env, {
-				conversation_id: context.conversation_id,
-				userid: parseInt(claims.sub, 10),
-				courseid: context.courseid,
-				cmid: context.activityid,
-				messages: [{ role: 'assistant', content: cached }],
-				prompt_version: TUTOR_SYSTEM_PROMPT_VERSION,
-				provider: 'cache',
-				cache_hit: true,
-			}).catch(() => undefined),
+			(async () => {
+				await recordUsage(env, userId, usage.totalTokens);
+				await postTranscriptWebhook(env, {
+					conversation_id: context.conversation_id,
+					userid: parseInt(claims.sub, 10),
+					courseid: context.courseid,
+					cmid: context.activityid,
+					messages: [{ role: 'assistant', content: cached }],
+					prompt_version: TUTOR_SYSTEM_PROMPT_VERSION,
+					provider: 'cache',
+					cache_hit: true,
+					route: 'tutor',
+					prompt_tokens: usage.promptTokens,
+					completion_tokens: usage.completionTokens,
+					total_tokens: usage.totalTokens,
+					tier,
+				});
+			})().catch(() => undefined),
 		);
 
 		return new Response(replayCachedAsSse(cached), {
@@ -132,9 +158,11 @@ export async function handleTutor(
 				controller.close();
 
 				const fullText = result.fullText || tokens.join('');
+				const usage = buildTokenUsage(promptMaterial, fullText);
 
 				ctx.waitUntil(
 					(async () => {
+						await recordUsage(env, userId, usage.totalTokens);
 						await setCachedResponse(env, cacheKey, fullText);
 						await postTranscriptWebhook(env, {
 							conversation_id: context.conversation_id,
@@ -148,6 +176,11 @@ export async function handleTutor(
 							prompt_version: TUTOR_SYSTEM_PROMPT_VERSION,
 							provider: result.provider,
 							cache_hit: false,
+							route: 'tutor',
+							prompt_tokens: usage.promptTokens,
+							completion_tokens: usage.completionTokens,
+							total_tokens: usage.totalTokens,
+							tier,
 						});
 					})().catch(() => undefined),
 				);

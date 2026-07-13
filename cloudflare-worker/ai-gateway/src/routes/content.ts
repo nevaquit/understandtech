@@ -1,8 +1,10 @@
-import type { ContentDraftType, ContentGenRequestBody, ContentGenResponse, Env } from '../types';
+import type { ContentDraftType, ContentGenRequestBody, ContentGenResponse, Env, MoodleJwtClaims, UsageTier } from '../types';
 import { AuthError, validateJwt } from '../auth';
 import { checkRateLimit, RateLimitError } from '../cache';
 import { completeStructuredJson } from '../llm/gateway';
 import { CONTENT_GEN_SYSTEM_PROMPT, CONTENT_GEN_SYSTEM_PROMPT_VERSION } from '../prompts';
+import { buildTokenUsage, checkUsageBudget, recordUsage, UsageLimitError } from '../usage';
+import { postTranscriptWebhook } from '../webhook';
 
 const VALID_DRAFT_TYPES = new Set<ContentDraftType>([
 	'lesson_summary',
@@ -11,8 +13,16 @@ const VALID_DRAFT_TYPES = new Set<ContentDraftType>([
 	'scenario_variant',
 ]);
 
-export async function handleContent(request: Request, env: Env): Promise<Response> {
-	let claims;
+function resolveTier(claims: MoodleJwtClaims): UsageTier {
+	return claims.tier === 'premium' ? 'premium' : 'standard';
+}
+
+export async function handleContent(
+	request: Request,
+	env: Env,
+	ctx: ExecutionContext,
+): Promise<Response> {
+	let claims: MoodleJwtClaims;
 	try {
 		claims = await validateJwt(request, env);
 	} catch (error) {
@@ -43,11 +53,23 @@ export async function handleContent(request: Request, env: Env): Promise<Respons
 		return Response.json({ error: 'draft_type is invalid' }, { status: 400 });
 	}
 
+	const tier = resolveTier(claims);
+	const userId = claims.sub;
 	const userContent = JSON.stringify({
 		draft_type: body.draft_type,
 		source_excerpt: body.source_excerpt,
 		courseid: body.context?.courseid ?? claims.context.courseid,
 	});
+	const promptMaterial = CONTENT_GEN_SYSTEM_PROMPT + userContent;
+
+	try {
+		await checkUsageBudget(env, userId, tier, buildTokenUsage(promptMaterial, '').promptTokens);
+	} catch (error) {
+		if (error instanceof UsageLimitError) {
+			return Response.json({ error: 'Daily token budget exceeded' }, { status: 429 });
+		}
+		throw error;
+	}
 
 	const abortController = new AbortController();
 	request.signal.addEventListener('abort', () => abortController.abort());
@@ -71,6 +93,29 @@ export async function handleContent(request: Request, env: Env): Promise<Respons
 			provider: result.provider,
 			prompt_version: CONTENT_GEN_SYSTEM_PROMPT_VERSION,
 		};
+
+		const usage = buildTokenUsage(promptMaterial, result.content);
+		const courseid = body.context?.courseid ?? claims.context.courseid;
+		const cmid = body.context?.activityid ?? claims.context.activityid;
+
+		ctx.waitUntil(
+			(async () => {
+				await recordUsage(env, userId, usage.totalTokens);
+				await postTranscriptWebhook(env, {
+					userid: parseInt(claims.sub, 10),
+					courseid,
+					cmid,
+					prompt_version: CONTENT_GEN_SYSTEM_PROMPT_VERSION,
+					provider: result.provider,
+					cache_hit: false,
+					route: 'content',
+					prompt_tokens: usage.promptTokens,
+					completion_tokens: usage.completionTokens,
+					total_tokens: usage.totalTokens,
+					tier,
+				});
+			})().catch(() => undefined),
+		);
 
 		return Response.json(response);
 	} catch (error) {

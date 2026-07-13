@@ -9,4 +9,9 @@ $observers = [
         'callback' => 'local_aigrading\observer::assessable_submitted',
         'internal' => false,
     ],
+    [
+        'eventname' => '\mod_quiz\event\attempt_submitted',
+        'callback' => 'local_aigrading\observer::attempt_submitted',
+        'internal' => false,
+    ],
 ];

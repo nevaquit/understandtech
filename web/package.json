@@ -1,0 +1,38 @@
+{
+  "name": "understandtech-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm run cf-build && wrangler dev",
+    "dev:next": "next dev",
+    "cf-build": "opennextjs-cloudflare build",
+    "build": "next build",
+    "deploy": "npm run cf-build && wrangler deploy",
+    "lint": "next lint",
+    "preview": "npm run cf-build && wrangler dev",
+    "deploy:jobs": "wrangler deploy -c workers/jobs-consumer/wrangler.jsonc",
+    "upload": "npm run cf-build && opennextjs-cloudflare upload",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv env.d.ts",
+    "db:migrate:local": "wrangler d1 migrations apply understandtech-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply understandtech-db --remote",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.44.2",
+    "jose": "^6.0.11",
+    "next": "^15.5.7",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260701.1",
+    "@opennextjs/cloudflare": "^1.14.4",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "drizzle-kit": "^0.31.4",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.98.0"
+  }
+}

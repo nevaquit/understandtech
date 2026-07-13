@@ -36,5 +36,32 @@ if ($hassiteconfig) {
         ''
     ));
 
+    $settings->add(new admin_setting_configselect(
+        'local_aitutor/defaulttier',
+        get_string('defaulttier', 'local_aitutor'),
+        get_string('defaulttier_desc', 'local_aitutor'),
+        'standard',
+        [
+            'standard' => get_string('tier_standard', 'local_aitutor'),
+            'premium' => get_string('tier_premium', 'local_aitutor'),
+        ]
+    ));
+
+    $settings->add(new admin_setting_configtext(
+        'local_aitutor/dailytokenbudget_standard',
+        get_string('dailytokenbudget_standard', 'local_aitutor'),
+        get_string('dailytokenbudget_standard_desc', 'local_aitutor'),
+        '50000',
+        PARAM_INT
+    ));
+
+    $settings->add(new admin_setting_configtext(
+        'local_aitutor/dailytokenbudget_premium',
+        get_string('dailytokenbudget_premium', 'local_aitutor'),
+        get_string('dailytokenbudget_premium_desc', 'local_aitutor'),
+        '200000',
+        PARAM_INT
+    ));
+
     $ADMIN->add('localplugins', $settings);
 }

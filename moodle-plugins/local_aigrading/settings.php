@@ -21,5 +21,12 @@ if ($hassiteconfig) {
         PARAM_RAW
     ));
 
+    $settings->add(new admin_setting_configcheckbox(
+        'local_aigrading/enablequizessay',
+        get_string('enablequizessay', 'local_aigrading'),
+        get_string('enablequizessay_desc', 'local_aigrading'),
+        1
+    ));
+
     $ADMIN->add('localplugins', $settings);
 }

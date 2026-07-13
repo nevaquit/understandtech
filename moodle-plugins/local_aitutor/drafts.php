@@ -40,6 +40,11 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('draftsheading', 'local_aitutor'));
 echo html_writer::tag('p', get_string('draftsintro', 'local_aitutor'));
 
+$studiourl = new moodle_url('/local/aitutor/content_studio.php', ['courseid' => $courseid]);
+echo html_writer::div(
+    html_writer::link($studiourl, get_string('draftslinkstudio', 'local_aitutor'), ['class' => 'btn btn-outline-primary btn-sm mb-3'])
+);
+
 $drafts = \local_aitutor\content_draft::list_for_course($courseid, \local_aitutor\content_draft::STATUS_DRAFT);
 
 if ($drafts === []) {

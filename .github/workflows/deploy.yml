@@ -1,11 +1,10 @@
-# Staging-first plugin deployment — Phase 5.1 / 6 (docs/playbook.md)
-# validate → deploy staging → Playwright E2E → deploy production
+# Moodle plugin deployment — Azure VM (legacy).
+# Production/staging deploy requires manual workflow_dispatch after Cloudflare migration.
+# Push/PR runs validate only; use deploy-web.yml for the Cloudflare platform.
 
-name: Deploy Moodle Plugins
+name: Deploy Moodle Plugins (Azure legacy)
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:

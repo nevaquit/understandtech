@@ -1,26 +1,39 @@
-import type { ChatMessage, Env, TutorContext } from './types';
+import type { ChatMessage, Env, TutorContext, UsageTier } from './types';
 
 export interface WebhookPayload {
-	conversation_id: string;
+	conversation_id?: string;
 	userid: number;
 	courseid: number;
 	cmid: number | null;
-	messages: ChatMessage[];
-	prompt_version: string;
-	provider: string;
-	cache_hit: boolean;
+	messages?: ChatMessage[];
+	prompt_version?: string;
+	provider?: string;
+	cache_hit?: boolean;
+	route?: string;
+	prompt_tokens?: number;
+	completion_tokens?: number;
+	total_tokens?: number;
+	tier?: UsageTier;
 }
 
 /**
- * POST transcript audit record to Moodle webhook with HMAC signature.
+ * POST transcript and usage audit record to Moodle webhook with HMAC signature.
  */
 export async function postTranscriptWebhook(env: Env, payload: WebhookPayload): Promise<void> {
 	const body = JSON.stringify({
-		conversation_id: payload.conversation_id,
+		conversation_id: payload.conversation_id ?? '',
 		userid: payload.userid,
 		courseid: payload.courseid,
 		cmid: payload.cmid,
-		messages: payload.messages,
+		messages: payload.messages ?? [],
+		prompt_version: payload.prompt_version ?? '',
+		provider: payload.provider ?? '',
+		cache_hit: payload.cache_hit ?? false,
+		route: payload.route ?? '',
+		prompt_tokens: payload.prompt_tokens ?? 0,
+		completion_tokens: payload.completion_tokens ?? 0,
+		total_tokens: payload.total_tokens ?? 0,
+		tier: payload.tier ?? 'standard',
 	});
 
 	const signature = await hmacSha256Hex(body, env.MOODLE_WEBHOOK_HMAC_SECRET);

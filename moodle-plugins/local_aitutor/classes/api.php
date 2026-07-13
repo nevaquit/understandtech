@@ -41,6 +41,7 @@ class api {
             'aud' => 'ai-worker',
             'iat' => $iat,
             'exp' => $iat + $expiry,
+            'tier' => self::get_user_usage_tier($userid),
             'context' => [
                 'courseid' => $context->instanceid,
                 'activityid' => $cmid,
@@ -72,8 +73,24 @@ class api {
         }
 
         $payload = json_decode($rawbody);
-        if (!$payload || empty($payload->conversation_id) || empty($payload->userid)) {
+        if (!$payload || empty($payload->userid)) {
             return false;
+        }
+
+        if (!empty($payload->route) && !empty($payload->total_tokens)) {
+            usage::record(
+                (int) $payload->userid,
+                (int) ($payload->courseid ?? 0),
+                (string) $payload->route,
+                (int) ($payload->prompt_tokens ?? 0),
+                (int) ($payload->completion_tokens ?? 0),
+                (int) $payload->total_tokens,
+                (string) ($payload->tier ?? 'standard')
+            );
+        }
+
+        if (empty($payload->conversation_id)) {
+            return true;
         }
 
         $conversation = $DB->get_record('aitutor_conversations', [
@@ -235,6 +252,26 @@ class api {
             return $env;
         }
         return (string) get_config('local_aitutor', 'jwtsharedsecret');
+    }
+
+    /**
+     * Resolve per-user AI usage tier for Worker budget enforcement.
+     *
+     * @param int $userid User id.
+     * @return string standard|premium
+     */
+    public static function get_user_usage_tier(int $userid): string {
+        $pref = get_user_preferences('local_aitutor_tier', null, $userid);
+        if ($pref === 'premium' || $pref === 'standard') {
+            return $pref;
+        }
+
+        $default = (string) get_config('local_aitutor', 'defaulttier');
+        if ($default === 'premium' || $default === 'standard') {
+            return $default;
+        }
+
+        return 'standard';
     }
 
     /**

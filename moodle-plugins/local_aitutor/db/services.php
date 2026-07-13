@@ -49,4 +49,13 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'local/aitutor:managecontent',
     ],
+    'local_aitutor_get_module_excerpt' => [
+        'classname' => 'local_aitutor\external\get_module_excerpt',
+        'methodname' => 'execute',
+        'classpath' => '',
+        'description' => 'Load lesson text excerpt from a course module',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'local/aitutor:managecontent',
+    ],
 ];

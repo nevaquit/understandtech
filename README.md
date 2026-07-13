@@ -6,19 +6,26 @@ This repository does **not** contain Moodle core. It tracks only the intellectua
 
 ## Architecture overview
 
-- **Origin:** Azure VM running Nginx + PHP-FPM + custom Moodle plugins
-- **Data:** Azure PostgreSQL (via PgBouncer) + Redis cache
-- **Edge:** Cloudflare (WAF, Stream, Workers, AI Gateway)
-- **AI:** All LLM calls routed through the Cloudflare AI Gateway Worker — Moodle PHP never calls providers directly
+**Primary platform (Cloudflare Workers):**
 
-See [docs/white-paper.md](docs/white-paper.md) for the full architectural blueprint.
+- **Web app:** `web/` — Next.js on Workers via OpenNext, D1, KV, R2, Queues
+- **AI:** `cloudflare-worker/ai-gateway` at `ai.understandtech.app`
+- **Data:** Cloudflare D1 (`understandtech-db`), KV (cache/sessions), Queues (`understandtech-jobs`)
+
+**Legacy (Azure — deprecated, manual dispatch only):**
+
+- Moodle 4.5 on Azure VM, PostgreSQL, Redis — see `deploy.yml` (workflow_dispatch)
+- Static marketing on VM — replaced by `web/` routes; `deploy-marketing.yml` deprecated
+
+See [docs/white-paper.md](docs/white-paper.md) for historical architecture.
 
 ## Repository layout
 
 | Directory | Purpose |
 |-----------|---------|
 | `moodle-plugins/` | Custom Moodle plugins (theme, local, mod, block) |
-| `cloudflare-worker/` | Edge workers (AI Gateway) |
+| `cloudflare-worker/` | AI Gateway Worker |
+| `web/` | Next.js app on Cloudflare Workers (primary site + LMS API) |
 | `infrastructure/` | Bicep, Nginx, PHP-FPM, PgBouncer, runner configs |
 | `.github/workflows/` | CI/CD pipelines |
 | `scripts/` | Utility and conversion scripts |

@@ -70,10 +70,15 @@ Outcomes recorded via `readiness_predictor::record_outcome()` (admin/reporting o
 ## Verification checklist
 
 - [x] `POST /study-plan` and `POST /content` return 401 without JWT (Worker tests — 8/8 pass)
+- [x] Per-user daily token budgets enforced at Worker (`src/usage.ts`) with tier in JWT and `aitutor_usage` audit via webhook
+- [x] CORS allows production and staging origins via `CORS_ALLOWED_ORIGINS`
+- [x] Instructor Content Studio at `/local/aitutor/content_studio.php` with `local_aitutor_generate_content` and module excerpt webservice
+- [x] Quiz essay auto-grading on `attempt_submitted` (`local_aigrading`, low-stakes tier)
+- [x] Admin usage report at `/local/aitutor/usage_report.php`
 - [ ] Study plan regenerates with LLM summary when Worker URL configured
 - [ ] Exam readiness block shows pass probability when outcomes exist
 - [ ] RAG reindex script runs for SEC701, NET009, APLUS
-- [ ] Content drafts require teacher capability; never auto-published
+- [x] Content drafts require teacher capability; never auto-published
 
 ## Related docs
 

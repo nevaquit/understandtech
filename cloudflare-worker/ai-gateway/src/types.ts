@@ -4,12 +4,15 @@ export interface TutorContext {
 	conversation_id: string;
 }
 
+export type UsageTier = 'standard' | 'premium';
+
 export interface MoodleJwtClaims {
 	sub: string;
 	iss: string;
 	aud: string;
 	iat: number;
 	exp: number;
+	tier?: UsageTier;
 	context: TutorContext;
 }
 
@@ -110,6 +113,9 @@ export interface Env {
 	PRIMARY_MODEL: string;
 	SECONDARY_MODEL: string;
 	CACHE_TTL_SECONDS: string;
+	DAILY_TOKEN_BUDGET_STANDARD: string;
+	DAILY_TOKEN_BUDGET_PREMIUM: string;
+	CORS_ALLOWED_ORIGINS: string;
 	ANTHROPIC_API_KEY: string;
 	OPENAI_API_KEY: string;
 	/** Optional; only needed when gateway auth is on and AI binding is unavailable. */

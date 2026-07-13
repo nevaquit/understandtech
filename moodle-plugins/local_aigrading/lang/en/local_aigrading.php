@@ -31,3 +31,5 @@ $string['privacy:metadata:reviewerid'] = 'Instructor who reviewed the AI recomme
 $string['privacy:metadata:timecreated'] = 'When the record was created.';
 $string['privacy:metadata:timemodified'] = 'When the record was last modified.';
 $string['privacy:metadata:auditaction'] = 'Instructor action recorded in the audit log.';
+$string['enablequizessay'] = 'Enable quiz essay auto-grading';
+$string['enablequizessay_desc'] = 'When enabled, low-stakes quiz essay responses are graded automatically via the AI Gateway on attempt submission.';

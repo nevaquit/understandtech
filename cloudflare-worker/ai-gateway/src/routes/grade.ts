@@ -1,11 +1,21 @@
-import type { Env, GradeRequestBody, GradeResponse } from '../types';
+import type { Env, GradeRequestBody, GradeResponse, MoodleJwtClaims, UsageTier } from '../types';
 import { AuthError, validateJwt } from '../auth';
 import { checkRateLimit, RateLimitError } from '../cache';
 import { completeGrade } from '../llm/gateway';
 import { GRADE_SYSTEM_PROMPT, GRADE_SYSTEM_PROMPT_VERSION } from '../prompts';
+import { buildTokenUsage, checkUsageBudget, recordUsage, UsageLimitError } from '../usage';
+import { postTranscriptWebhook } from '../webhook';
 
-export async function handleGrade(request: Request, env: Env): Promise<Response> {
-	let claims;
+function resolveTier(claims: MoodleJwtClaims): UsageTier {
+	return claims.tier === 'premium' ? 'premium' : 'standard';
+}
+
+export async function handleGrade(
+	request: Request,
+	env: Env,
+	ctx: ExecutionContext,
+): Promise<Response> {
+	let claims: MoodleJwtClaims;
 	try {
 		claims = await validateJwt(request, env);
 	} catch (error) {
@@ -33,11 +43,23 @@ export async function handleGrade(request: Request, env: Env): Promise<Response>
 		return Response.json({ error: 'submission and rubric are required' }, { status: 400 });
 	}
 
+	const tier = resolveTier(claims);
+	const userId = claims.sub;
 	const userContent = JSON.stringify({
 		submission: body.submission,
 		rubric: body.rubric,
 		courseid: body.context?.courseid ?? claims.context.courseid,
 	});
+	const promptMaterial = GRADE_SYSTEM_PROMPT + userContent;
+
+	try {
+		await checkUsageBudget(env, userId, tier, buildTokenUsage(promptMaterial, '').promptTokens);
+	} catch (error) {
+		if (error instanceof UsageLimitError) {
+			return Response.json({ error: 'Daily token budget exceeded' }, { status: 429 });
+		}
+		throw error;
+	}
 
 	const abortController = new AbortController();
 	request.signal.addEventListener('abort', () => abortController.abort());
@@ -56,6 +78,29 @@ export async function handleGrade(request: Request, env: Env): Promise<Response>
 			provider: result.provider,
 			prompt_version: GRADE_SYSTEM_PROMPT_VERSION,
 		};
+
+		const usage = buildTokenUsage(promptMaterial, result.content);
+		const courseid = body.context?.courseid ?? claims.context.courseid;
+		const cmid = body.context?.activityid ?? claims.context.activityid;
+
+		ctx.waitUntil(
+			(async () => {
+				await recordUsage(env, userId, usage.totalTokens);
+				await postTranscriptWebhook(env, {
+					userid: parseInt(claims.sub, 10),
+					courseid,
+					cmid,
+					prompt_version: GRADE_SYSTEM_PROMPT_VERSION,
+					provider: result.provider,
+					cache_hit: false,
+					route: 'grade',
+					prompt_tokens: usage.promptTokens,
+					completion_tokens: usage.completionTokens,
+					total_tokens: usage.totalTokens,
+					tier,
+				});
+			})().catch(() => undefined),
+		);
 
 		return Response.json(response);
 	} catch (error) {

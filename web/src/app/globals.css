@@ -1,0 +1,12 @@
+/* Minimal reset — design-system.css owns marketing typography and layout. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}

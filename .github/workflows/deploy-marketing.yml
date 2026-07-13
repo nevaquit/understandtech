@@ -1,17 +1,9 @@
-# Marketing site deployment
-# Syncs the marketing/ folder to /var/www/marketing/ on the production VM
-# whenever files under marketing/ change on the main branch.
+# DEPRECATED — Marketing migrated to web/ on Cloudflare Workers (deploy-web.yml).
+# Manual dispatch only for emergency VM rollback.
 
-name: Deploy Marketing Site
+name: Deploy Marketing Site (deprecated)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'marketing/**'
-      - 'scripts/deploy-marketing-vm.sh'
-      - 'infrastructure/runner/gha-runner-sudoers'
-      - '.github/workflows/deploy-marketing.yml'
   workflow_dispatch: {}
 
 concurrency:

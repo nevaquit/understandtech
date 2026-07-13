@@ -88,5 +88,26 @@ function xmldb_local_aitutor_upgrade(int $oldversion): bool {
         upgrade_plugin_savepoint(true, 2026061900, 'local', 'aitutor');
     }
 
+    if ($oldversion < 2026062200) {
+        $table = new xmldb_table('aitutor_usage');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL);
+            $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('route', XMLDB_TYPE_CHAR, '32', null, XMLDB_NOTNULL);
+            $table->add_field('prompt_tokens', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('completion_tokens', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('total_tokens', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('tier', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, 'standard');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_index('user_time', XMLDB_INDEX_NOTUNIQUE, ['userid', 'timecreated']);
+            $table->add_index('route_time', XMLDB_INDEX_NOTUNIQUE, ['route', 'timecreated']);
+            $dbman->create_table($table);
+        }
+
+        upgrade_plugin_savepoint(true, 2026062200, 'local', 'aitutor');
+    }
+
     return true;
 }

@@ -27,13 +27,16 @@
 		}
 	],
 	"vars": {
-		"MOODLE_WEBHOOK_URL": "https://understandtech.app/local/aitutor/webhook.php",
-		"MOODLE_RAG_URL": "https://understandtech.app/local/aitutor/rag.php",
+		"MOODLE_WEBHOOK_URL": "https://understandtech.app/api/ai/webhook",
+		"MOODLE_RAG_URL": "https://understandtech.app/api/ai/rag",
 		"AI_GATEWAY_URL": "https://gateway.ai.cloudflare.com/v1/365965a7234fe266200abe63be3b63ba/understandtech",
 		"AI_GATEWAY_ID": "understandtech",
 		"PRIMARY_MODEL": "claude-sonnet-4-20250514",
 		"SECONDARY_MODEL": "gpt-4o",
-		"CACHE_TTL_SECONDS": "60"
+		"CACHE_TTL_SECONDS": "60",
+		"DAILY_TOKEN_BUDGET_STANDARD": "50000",
+		"DAILY_TOKEN_BUDGET_PREMIUM": "200000",
+		"CORS_ALLOWED_ORIGINS": "https://understandtech.app,https://www.understandtech.app,https://staging.understandtech.app"
 	}
 	/**
 	 * Smart Placement

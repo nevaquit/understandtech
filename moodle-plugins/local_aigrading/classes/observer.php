@@ -62,6 +62,20 @@ class observer {
     }
 
     /**
+     * Auto-grade quiz essay questions when an attempt is submitted.
+     *
+     * @param \mod_quiz\event\attempt_submitted $event
+     * @return void
+     */
+    public static function attempt_submitted(\mod_quiz\event\attempt_submitted $event): void {
+        try {
+            api::auto_grade_quiz_essay((int) $event->objectid);
+        } catch (\Throwable $e) {
+            debugging('local_aigrading quiz essay observer failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
      * @param int $assignid
      * @param int $userid
      * @return string

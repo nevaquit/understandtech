@@ -20,6 +20,8 @@ Thumbs.db
 # Build artifacts
 dist/
 .wrangler/
+web/.open-next/
+web/.next/
 *.tsbuildinfo
 infrastructure/bicep/main.json
 infrastructure/runner/cloud-init.rendered.yaml
@@ -31,3 +33,10 @@ infrastructure/runner/cloud-init.rendered.yaml
 # Moodle local (never commit core)
 /moodle/
 /moodledata/
+
+# Web local/temp artifacts
+web/tmp/
+web/tmp-*.sql
+tmp/
+tmp-*.html
+tmp-*.sql

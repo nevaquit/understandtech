@@ -1,0 +1,9 @@
+.next/
+.open-next/
+.wrangler/
+node_modules/
+.dev.vars
+*.tsbuildinfo
+
+tmp/
+tmp-*.sql

@@ -80,6 +80,108 @@ class api {
     }
 
     /**
+     * Auto-grade low-stakes quiz essay responses on attempt submission.
+     *
+     * @param int $attemptid Quiz attempt id.
+     * @return void
+     */
+    public static function auto_grade_quiz_essay(int $attemptid): void {
+        global $CFG, $DB;
+
+        if (!get_config('local_aigrading', 'enabled') || !get_config('local_aigrading', 'enablequizessay')) {
+            return;
+        }
+
+        require_once($CFG->dirroot . '/mod/quiz/locallib.php');
+        require_once($CFG->libdir . '/question/engine/lib.php');
+
+        $attempt = $DB->get_record('quiz_attempts', ['id' => $attemptid], '*', MUST_EXIST);
+        if (!in_array($attempt->state, ['submitted', 'finished'], true)) {
+            return;
+        }
+
+        $quiz = $DB->get_record('quiz', ['id' => $attempt->quiz], '*', MUST_EXIST);
+        $cm = get_coursemodule_from_instance('quiz', $quiz->id, $quiz->course, false, MUST_EXIST);
+        $coursecontext = \context_course::instance($quiz->course);
+        $attemptobj = quiz_create_attempt_handling_errors($attemptid, $quiz->id);
+        $quba = $attemptobj->get_question_usage();
+
+        $defaultrubric = trim((string) get_config('local_aigrading', 'defaultrubric'));
+        if ($defaultrubric === '') {
+            $defaultrubric = 'Grade on clarity, accuracy, completeness, and professional tone. Scale 0-100.';
+        }
+
+        $graded = false;
+        foreach ($quba->get_slots() as $slot) {
+            $qa = $quba->get_question_attempt($slot);
+            if ($qa->get_question()->get_type_name() !== 'essay') {
+                continue;
+            }
+
+            if ($DB->record_exists('aigrading_quiz_essays', ['attemptid' => $attemptid, 'slot' => $slot])) {
+                continue;
+            }
+
+            $response = $qa->get_last_qt_data();
+            $essaytext = trim(strip_tags($response['answer'] ?? ''));
+            if ($essaytext === '') {
+                continue;
+            }
+
+            $question = $qa->get_question();
+            $rubric = $defaultrubric;
+            if (!empty($question->generalfeedback)) {
+                $rubric .= "\n\n" . strip_tags($question->generalfeedback);
+            }
+
+            try {
+                $airesponse = \local_aitutor\worker_client::grade(
+                    (int) $attempt->userid,
+                    $coursecontext,
+                    $essaytext,
+                    $rubric,
+                    (int) $cm->id
+                );
+            } catch (\Throwable $e) {
+                debugging('local_aigrading quiz essay worker failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                continue;
+            }
+
+            $score = (float) ($airesponse->score ?? 0);
+            $maxscore = (float) ($airesponse->max_score ?? 100);
+            if ($maxscore <= 0) {
+                $maxscore = 100;
+            }
+            $fraction = min(1.0, max(0.0, $score / $maxscore));
+            $feedback = (string) ($airesponse->feedback ?? '');
+
+            $qa->manual_grade($fraction, $feedback, FORMAT_PLAIN);
+            $graded = true;
+
+            $DB->insert_record('aigrading_quiz_essays', (object) [
+                'attemptid' => $attemptid,
+                'slot' => $slot,
+                'userid' => (int) $attempt->userid,
+                'quizid' => (int) $quiz->id,
+                'courseid' => (int) $quiz->course,
+                'cmid' => (int) $cm->id,
+                'essaytext' => $essaytext,
+                'ai_score' => $score,
+                'ai_maxscore' => $maxscore,
+                'ai_feedback' => $feedback,
+                'provider' => (string) ($airesponse->provider ?? ''),
+                'prompt_version' => (string) ($airesponse->prompt_version ?? ''),
+                'timecreated' => time(),
+            ]);
+        }
+
+        if ($graded) {
+            question_engine::save_questions_usage_by_activity($quba);
+            $attemptobj->process_grade_submission(time());
+        }
+    }
+
+    /**
      * List pending recommendations for a course.
      *
      * @param int $courseid
