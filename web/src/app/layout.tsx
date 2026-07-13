@@ -16,6 +16,14 @@ export const metadata: Metadata = {
       "UnderstandTech — The AI-powered certification platform that turns complex technology into mastery. Adaptive AI tutoring, gamified learning, and industry-recognized credentials.",
     url: "https://understandtech.app/",
     type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "UnderstandTech" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "UnderstandTech — AI-Powered Tech Certification Platform",
+    description:
+      "Adaptive AI tutoring, gamified learning, and industry-recognized credentials.",
+    images: ["/og-image.png"],
   },
 };
 
