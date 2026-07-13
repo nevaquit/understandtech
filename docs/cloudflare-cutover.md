@@ -8,6 +8,20 @@
 - [x] Auth gate on `/dashboard` and `/courses/*`
 - [x] OG image (`/og-image.png`)
 - [x] Claim-account flow for migrated users (`POST /api/auth/set-password`)
+- [x] Homepage stats driven from live D1 counts
+- [x] Azure auto CI disabled (E2E cron + Moodle deploy PR) — manual only
+
+## CI after cutover
+
+| Workflow | Mode |
+|----------|------|
+| `deploy-web.yml` | Auto on `web/**` push |
+| `deploy-ai-gateway.yml` | Auto on AI gateway push |
+| `platform-health.yml` | Every 15 minutes |
+| `test.yml` | Push/PR (lint + worker tests) |
+| `e2e.yml` | **Manual only** (Moodle staging) |
+| `deploy.yml` (Moodle) | **Manual only** |
+| `origin-health.yml` / `deploy-marketing.yml` / seeds | **Manual only** |
 
 ## Blocked: Azure Postgres → D1 user import
 Requires an export from the Moodle VM (not available in this workspace):
@@ -30,7 +44,20 @@ node scripts/migrate-azure-export.mjs --file exports/users.json --table users --
 
 Migrated users have **no password hash**. They use **Claim account** on `/login` to set a Cloudflare-native password.
 
+## Decommission Azure VM (ops runbook)
+
+When Cloudflare LMS + user import are verified:
+
+1. **DNS** — Confirm `understandtech.app` / `www` Workers routes only (no VM origin for `/`).
+2. **Disable runners** — Stop GitHub self-hosted runners on staging/production VMs.
+3. **Snapshot** — Azure VM + Postgres backup / snapshot for rollback.
+4. **Drain** — Put Moodle in maintenance mode; confirm no traffic in Nginx access logs.
+5. **Deallocate** — Stop staging VM first, then production; delete after soak period.
+6. **Postgres** — Export final dump to cold storage; delete Flexible Server when unused.
+7. **Key Vault / secrets** — Rotate or retire Moodle-only secrets; keep CF Worker secrets.
+8. **Repo cleanup** — Leave Azure workflows as `workflow_dispatch` archive; do not delete until soak complete.
+
 ## Remaining (ops)
 - [ ] Produce `exports/users.json` on the Azure VM and run the import
-- [ ] Decommission Azure Moodle VM / Postgres when traffic is fully on Workers
+- [ ] Follow decommission runbook above
 - [ ] Optional: Stripe / Postmark / Stream video

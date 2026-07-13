@@ -2,11 +2,11 @@
 
 | Workflow | Trigger | Runners |
 |----------|---------|---------|
-| `deploy.yml` | Push/PR to `main`, manual dispatch | **validate/e2e:** `ubuntu-latest` · **staging:** `[self-hosted, linux, staging]` · **prod:** `[self-hosted, linux, production]` |
+| `deploy.yml` | **Manual only** (Azure Moodle legacy) | validate: `ubuntu-latest` · deploy: self-hosted staging/prod |
 | `deploy-staging.yml` | Reusable (called by `deploy.yml`) | `[self-hosted, linux, staging]` |
 | `deploy-staging-infra.yml` | Manual dispatch | `ubuntu-latest` — Bicep validate + provision docs |
 | `test.yml` | Push/PR to `main` | `ubuntu-latest` — PHPUnit lint + integration smoke + Worker unit tests |
-| `e2e.yml` | Manual dispatch, weekly cron | `ubuntu-latest` — Playwright against staging (default) |
+| `e2e.yml` | **Manual only** (Azure Moodle staging) | `ubuntu-latest` — Playwright |
 | `seed-sec701.yml` | Manual dispatch | `staging` or `production` runner (input `target`) |
 | `seed-aplus.yml` | Manual dispatch | `staging` or `production` runner (input `target`) |
 | `deploy-ai-gateway.yml` | Push to `main` (worker paths), manual | `ubuntu-latest` — typecheck + optional wrangler deploy |

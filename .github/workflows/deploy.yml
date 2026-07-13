@@ -1,12 +1,10 @@
 # Moodle plugin deployment — Azure VM (legacy).
-# Production/staging deploy requires manual workflow_dispatch after Cloudflare migration.
-# Push/PR runs validate only; use deploy-web.yml for the Cloudflare platform.
+# Manual workflow_dispatch only after Cloudflare cutover.
+# Use deploy-web.yml for the Cloudflare platform.
 
 name: Deploy Moodle Plugins (Azure legacy)
 
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       skip_upgrade:

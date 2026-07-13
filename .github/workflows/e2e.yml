@@ -7,11 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       target_url:
-        description: Moodle base URL (default staging /learn)
+        description: Moodle base URL (default staging /learn) — Azure legacy
         type: string
         default: 'https://staging.understandtech.app/learn'
-  schedule:
-    - cron: '0 6 * * 1'
+  # Schedule removed after Cloudflare cutover — Moodle staging is no longer the primary platform.
   workflow_call:
     inputs:
       target_url:
