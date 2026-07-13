@@ -1,0 +1,45 @@
+# Platform health — Cloudflare Workers (post Azure cutover).
+# Replaces the Azure VM Moodle origin check that emailed on every failure.
+name: Platform health check
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Deploy Web (Cloudflare Workers)']
+    types: [completed]
+    branches: [main]
+
+jobs:
+  health:
+    name: Cloudflare Workers smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Web app /api/health
+        run: |
+          set -euo pipefail
+          body="$(curl -fsS --max-time 20 https://understandtech.app/api/health)"
+          echo "$body"
+          echo "$body" | grep -q '"service":"understandtech"'
+          echo "$body" | grep -q '"runtime":"cloudflare-workers"'
+          echo "$body" | grep -q '"database":"ok"'
+
+      - name: AI Gateway /health
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 20 https://ai.understandtech.app/health | tee /tmp/ai-health.json
+          # Accept any 200 JSON body from the gateway health route
+          test -s /tmp/ai-health.json
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Platform health (Cloudflare)"
+            echo "- Trigger: \`${{ github.event_name }}\`"
+            echo "- Web: https://understandtech.app/api/health"
+            echo "- AI: https://ai.understandtech.app/health"
+            echo "- Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } >> "$GITHUB_STEP_SUMMARY"

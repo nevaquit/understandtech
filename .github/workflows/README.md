@@ -10,6 +10,9 @@
 | `seed-sec701.yml` | Manual dispatch | `staging` or `production` runner (input `target`) |
 | `seed-aplus.yml` | Manual dispatch | `staging` or `production` runner (input `target`) |
 | `deploy-ai-gateway.yml` | Push to `main` (worker paths), manual | `ubuntu-latest` — typecheck + optional wrangler deploy |
+| `deploy-web.yml` | Push to `main` (`web/**`), manual | `ubuntu-latest` — OpenNext build, D1 migrate, wrangler deploy |
+| `platform-health.yml` | Every 15m + after web deploy | `ubuntu-latest` — Cloudflare `/api/health` + AI Gateway |
+| `origin-health.yml` | Manual only (deprecated) | Self-hosted production VM — Azure Moodle recovery |
 
 ## deploy.yml (staging-first)
 
