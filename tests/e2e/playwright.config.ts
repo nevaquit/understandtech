@@ -74,8 +74,13 @@ export default defineConfig({
   projects: [
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
+      name: 'cloudflare-smoke',
+      testMatch: /cloudflare-smoke\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
       name: 'chromium',
-      testIgnore: [/auth\.spec\.ts/, /payment-flow\.spec\.ts/],
+      testIgnore: [/auth\.spec\.ts/, /payment-flow\.spec\.ts/, /cloudflare-smoke\.spec\.ts/],
       use: {
         ...devices['Desktop Chrome'],
         storageState: authFile,

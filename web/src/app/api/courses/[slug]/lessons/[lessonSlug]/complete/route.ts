@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { newId } from "@/lib/auth/crypto";
 import { getSessionFromCookies } from "@/lib/auth/session";
 import { getDb, schema } from "@/lib/db";
+import { LESSON_COMPLETE_XP, awardXpAndStreak } from "@/lib/gamification";
 
 type Ctx = { params: Promise<{ slug: string; lessonSlug: string }> };
 
@@ -32,13 +33,28 @@ export async function POST(_request: Request, ctx: Ctx) {
   const lesson = lessonRows[0];
   if (!lesson) return Response.json({ error: "Lesson not found" }, { status: 404 });
 
-  await db
-    .insert(schema.lessonProgress)
-    .values({
+  const already = await db
+    .select()
+    .from(schema.lessonProgress)
+    .where(
+      and(
+        eq(schema.lessonProgress.userId, session.userId),
+        eq(schema.lessonProgress.lessonId, lesson.id),
+      ),
+    )
+    .limit(1);
+
+  let xpAwarded = 0;
+  let gamification: Awaited<ReturnType<typeof awardXpAndStreak>> | null = null;
+
+  if (already.length === 0) {
+    await db.insert(schema.lessonProgress).values({
       userId: session.userId,
       lessonId: lesson.id,
-    })
-    .onConflictDoNothing();
+    });
+    gamification = await awardXpAndStreak(session.userId, LESSON_COMPLETE_XP);
+    xpAwarded = LESSON_COMPLETE_XP;
+  }
 
   const allLessons = await db
     .select({ id: schema.lessons.id })
@@ -89,5 +105,13 @@ export async function POST(_request: Request, ctx: Ctx) {
     });
   }
 
-  return Response.json({ ok: true, completed, total, masteryPct });
+  return Response.json({
+    ok: true,
+    completed,
+    total,
+    masteryPct,
+    xpAwarded,
+    totalXp: gamification?.totalXp,
+    currentStreak: gamification?.currentStreak,
+  });
 }

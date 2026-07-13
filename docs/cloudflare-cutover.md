@@ -10,6 +10,10 @@
 - [x] Claim-account flow for migrated users (`POST /api/auth/set-password`)
 - [x] Homepage stats driven from live D1 counts
 - [x] Azure auto CI disabled (E2E cron + Moodle deploy PR) — manual only
+- [x] Lesson progress tracking (`lesson_progress` + mark-complete API)
+- [x] XP / daily streaks on lesson complete + lab flags
+- [x] Learner dashboard shows XP, streak, and per-course progress
+- [x] Cloudflare Playwright smoke workflow (`platform-smoke.yml`)
 
 ## CI after cutover
 
@@ -18,6 +22,7 @@
 | `deploy-web.yml` | Auto on `web/**` push |
 | `deploy-ai-gateway.yml` | Auto on AI gateway push |
 | `platform-health.yml` | Every 15 minutes |
+| `platform-smoke.yml` | Every 6h + after web deploy |
 | `test.yml` | Push/PR (lint + worker tests) |
 | `e2e.yml` | **Manual only** (Moodle staging) |
 | `deploy.yml` (Moodle) | **Manual only** |

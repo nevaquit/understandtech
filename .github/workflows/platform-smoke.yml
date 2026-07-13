@@ -35,7 +35,7 @@ jobs:
         working-directory: tests/e2e
         env:
           CF_BASE_URL: https://understandtech.app
-        run: npx playwright test cloudflare-smoke.spec.ts --project=chromium
+        run: npx playwright test cloudflare-smoke.spec.ts --project=cloudflare-smoke
 
       - name: Upload report
         if: failure()

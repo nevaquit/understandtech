@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { newId } from "@/lib/auth/crypto";
 import { getSession, sessionCookieName } from "@/lib/auth/session";
 import { getDb, schema } from "@/lib/db";
+import { awardXpAndStreak } from "@/lib/gamification";
 
 type Ctx = { params: Promise<{ slug: string; labSlug: string }> };
 
@@ -55,28 +56,15 @@ export async function POST(request: Request, ctx: Ctx) {
     success,
   });
 
+  let gamification: Awaited<ReturnType<typeof awardXpAndStreak>> | null = null;
   if (success) {
-    const streak = await db
-      .select()
-      .from(schema.gamificationStreaks)
-      .where(eq(schema.gamificationStreaks.userId, session.userId))
-      .limit(1);
-
-    if (streak[0]) {
-      await db
-        .update(schema.gamificationStreaks)
-        .set({
-          totalXp: (streak[0].totalXp ?? 0) + lab.xpAward,
-          updatedAt: new Date().toISOString(),
-        })
-        .where(eq(schema.gamificationStreaks.userId, session.userId));
-    } else {
-      await db.insert(schema.gamificationStreaks).values({
-        userId: session.userId,
-        totalXp: lab.xpAward,
-      });
-    }
+    gamification = await awardXpAndStreak(session.userId, lab.xpAward);
   }
 
-  return Response.json({ success, xp: success ? lab.xpAward : 0 });
+  return Response.json({
+    success,
+    xp: success ? lab.xpAward : 0,
+    totalXp: gamification?.totalXp,
+    currentStreak: gamification?.currentStreak,
+  });
 }

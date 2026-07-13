@@ -15,6 +15,7 @@ export function CompleteLessonButton({
   const router = useRouter();
   const [done, setDone] = useState(initiallyComplete);
   const [busy, setBusy] = useState(false);
+  const [xpAwarded, setXpAwarded] = useState(0);
   const [error, setError] = useState("");
 
   async function markComplete() {
@@ -26,12 +27,13 @@ export function CompleteLessonButton({
         `/api/courses/${courseSlug}/lessons/${lessonSlug}/complete`,
         { method: "POST" },
       );
+      const data = (await res.json()) as { error?: string; xpAwarded?: number };
       if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
         setError(data.error ?? "Could not save progress");
         return;
       }
       setDone(true);
+      setXpAwarded(data.xpAwarded ?? 0);
       router.refresh();
     } catch {
       setError("Network error");
@@ -44,6 +46,7 @@ export function CompleteLessonButton({
     return (
       <p style={{ color: "var(--ut-teal-on-light)", fontWeight: 600, marginTop: "1rem" }}>
         ✓ Lesson completed
+        {xpAwarded > 0 ? ` · +${xpAwarded} XP` : ""}
       </p>
     );
   }
