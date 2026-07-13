@@ -40,3 +40,11 @@ export function sessionCookieHeader(sessionId: string): string {
 export function clearSessionCookieHeader(): string {
   return `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
+
+export async function getSessionFromCookies(
+  cookieStore: { get: (name: string) => { value: string } | undefined },
+): Promise<SessionUser | null> {
+  const sessionId = cookieStore.get(SESSION_COOKIE)?.value;
+  if (!sessionId) return null;
+  return getSession(sessionId);
+}

@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { and, eq } from "drizzle-orm";
+import { CompleteLessonButton } from "@/components/CompleteLessonButton";
 import { SiteChrome } from "@/components/SiteChrome";
+import { getSessionFromCookies } from "@/lib/auth/session";
 import { getDb, schema } from "@/lib/db";
 
 type Props = { params: Promise<{ slug: string; lessonSlug: string }> };
@@ -9,6 +12,7 @@ type Props = { params: Promise<{ slug: string; lessonSlug: string }> };
 export default async function LessonPage({ params }: Props) {
   const { slug, lessonSlug } = await params;
   const db = await getDb();
+  const session = await getSessionFromCookies(await cookies());
 
   const courseRows = await db
     .select()
@@ -25,6 +29,21 @@ export default async function LessonPage({ params }: Props) {
     .limit(1);
   const lesson = lessonRows[0];
   if (!lesson) notFound();
+
+  let completed = false;
+  if (session) {
+    const rows = await db
+      .select()
+      .from(schema.lessonProgress)
+      .where(
+        and(
+          eq(schema.lessonProgress.userId, session.userId),
+          eq(schema.lessonProgress.lessonId, lesson.id),
+        ),
+      )
+      .limit(1);
+    completed = rows.length > 0;
+  }
 
   return (
     <SiteChrome>
@@ -48,6 +67,11 @@ export default async function LessonPage({ params }: Props) {
             className="ut-card"
             style={{ padding: "1.5rem", lineHeight: 1.75 }}
             dangerouslySetInnerHTML={{ __html: lesson.htmlBody }}
+          />
+          <CompleteLessonButton
+            courseSlug={slug}
+            lessonSlug={lessonSlug}
+            initiallyComplete={completed}
           />
         </div>
       </main>

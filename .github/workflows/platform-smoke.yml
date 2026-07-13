@@ -1,0 +1,46 @@
+# Cloudflare Workers smoke tests (primary platform).
+name: Platform smoke
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_run:
+    workflows: ['Deploy Web (Cloudflare Workers)']
+    types: [completed]
+    branches: [main]
+
+jobs:
+  smoke:
+    name: Playwright Cloudflare smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+
+      - name: Install Playwright
+        working-directory: tests/e2e
+        run: |
+          set -euo pipefail
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Cloudflare smoke specs
+        working-directory: tests/e2e
+        env:
+          CF_BASE_URL: https://understandtech.app
+        run: npx playwright test cloudflare-smoke.spec.ts --project=chromium
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: platform-smoke-report
+          path: tests/e2e/playwright-report/
+          if-no-files-found: ignore

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
+import { cookies } from "next/headers";
+import { and, asc, eq } from "drizzle-orm";
 import { SiteChrome } from "@/components/SiteChrome";
+import { getSessionFromCookies } from "@/lib/auth/session";
 import { getDb, schema } from "@/lib/db";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -9,6 +11,7 @@ type Props = { params: Promise<{ slug: string }> };
 export default async function CoursePage({ params }: Props) {
   const { slug } = await params;
   const db = await getDb();
+  const session = await getSessionFromCookies(await cookies());
 
   const courseRows = await db
     .select()
@@ -21,6 +24,7 @@ export default async function CoursePage({ params }: Props) {
 
   const lessons = await db
     .select({
+      id: schema.lessons.id,
       slug: schema.lessons.slug,
       title: schema.lessons.title,
       sortOrder: schema.lessons.sortOrder,
@@ -38,6 +42,30 @@ export default async function CoursePage({ params }: Props) {
     .from(schema.ctfLabs)
     .where(eq(schema.ctfLabs.courseId, course.id));
 
+  const completedIds = new Set<string>();
+  let masteryPct = 0;
+  if (session) {
+    const progress = await db
+      .select({ lessonId: schema.lessonProgress.lessonId })
+      .from(schema.lessonProgress)
+      .where(eq(schema.lessonProgress.userId, session.userId));
+    for (const row of progress) completedIds.add(row.lessonId);
+
+    const cert = await db
+      .select()
+      .from(schema.certificationProgress)
+      .where(
+        and(
+          eq(schema.certificationProgress.userId, session.userId),
+          eq(schema.certificationProgress.certificationSlug, slug),
+        ),
+      )
+      .limit(1);
+    masteryPct = cert[0]?.masteryPct ?? 0;
+  }
+
+  const completedCount = lessons.filter((l) => completedIds.has(l.id)).length;
+
   return (
     <SiteChrome>
       <main
@@ -51,6 +79,13 @@ export default async function CoursePage({ params }: Props) {
           <p className="ut-body" style={{ color: "var(--ut-text-muted)", maxWidth: "68ch" }}>
             {course.summary}
           </p>
+
+          {session && lessons.length > 0 && (
+            <p className="ut-body" style={{ marginTop: "1rem" }}>
+              Progress: <strong>{completedCount}</strong> / {lessons.length} lessons
+              {masteryPct > 0 ? ` · ${masteryPct}% mastery` : ""}
+            </p>
+          )}
 
           <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", margin: "1.5rem 0" }}>
             <Link href={`/courses/${slug}/tutor`} className="btn btn-primary">
@@ -70,25 +105,35 @@ export default async function CoursePage({ params }: Props) {
             </p>
           ) : (
             <ol style={{ listStyle: "none", padding: 0, marginTop: "1rem" }}>
-              {lessons.map((lesson, i) => (
-                <li key={lesson.slug} style={{ marginBottom: "0.75rem" }}>
-                  <Link
-                    href={`/courses/${slug}/lessons/${lesson.slug}`}
-                    className="ut-card"
-                    style={{
-                      display: "block",
-                      padding: "1rem 1.25rem",
-                      textDecoration: "none",
-                      color: "inherit",
-                    }}
-                  >
-                    <span style={{ color: "var(--ut-text-muted)", marginRight: "0.75rem" }}>
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <strong>{lesson.title}</strong>
-                  </Link>
-                </li>
-              ))}
+              {lessons.map((lesson, i) => {
+                const done = completedIds.has(lesson.id);
+                return (
+                  <li key={lesson.slug} style={{ marginBottom: "0.75rem" }}>
+                    <Link
+                      href={`/courses/${slug}/lessons/${lesson.slug}`}
+                      className="ut-card"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.75rem",
+                        padding: "1rem 1.25rem",
+                        textDecoration: "none",
+                        color: "inherit",
+                      }}
+                    >
+                      <span style={{ color: "var(--ut-text-muted)" }}>
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <strong style={{ flex: 1 }}>{lesson.title}</strong>
+                      {done && (
+                        <span style={{ color: "var(--ut-teal-on-light)", fontSize: "0.85rem" }}>
+                          ✓ Done
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
             </ol>
           )}
 

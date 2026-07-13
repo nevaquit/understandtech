@@ -77,6 +77,23 @@ export const lessons = sqliteTable(
   (table) => [unique().on(table.courseId, table.slug)],
 );
 
+export const lessonProgress = sqliteTable(
+  "lesson_progress",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    lessonId: text("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    completedAt: text("completed_at").notNull().default("(datetime('now'))"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.lessonId] }),
+    index("idx_lesson_progress_user").on(table.userId),
+  ],
+);
+
 export const objectiveMastery = sqliteTable(
   "objective_mastery",
   {
