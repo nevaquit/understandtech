@@ -20,8 +20,10 @@ test.describe("Cloudflare platform smoke", () => {
 
   test("pricing page has tiers", async ({ page }) => {
     await page.goto(`${BASE}/pricing`);
-    await expect(page.getByText("Core Access")).toBeVisible();
-    await expect(page.getByText("$")).toBeVisible();
+    // Prefer .pricing-name — "Core Access" also appears in save copy, feature lists, and the comparison table.
+    await expect(page.locator(".pricing-name").filter({ hasText: /^Core Access$/ })).toBeVisible();
+    await expect(page.locator(".pricing-name").filter({ hasText: /^The Bootcamp$/ })).toBeVisible();
+    await expect(page.locator(".price-currency").first()).toHaveText("$");
   });
 
   test("unauthenticated course redirects to login", async ({ page }) => {
