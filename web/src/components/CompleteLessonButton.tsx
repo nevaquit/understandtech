@@ -56,7 +56,7 @@ export function CompleteLessonButton({
       <button type="button" className="btn btn-primary" disabled={busy} onClick={markComplete}>
         {busy ? "Saving…" : "Mark lesson complete"}
       </button>
-      {error && <p style={{ color: "var(--ut-ocw-red)", marginTop: "0.5rem" }}>{error}</p>}
+      {error && <p role="alert" style={{ color: "var(--ut-ocw-red)", marginTop: "0.5rem" }}>{error}</p>}
     </div>
   );
 }

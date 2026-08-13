@@ -304,6 +304,41 @@ input, textarea, select { font: inherit; }
   color: var(--ut-ocw-red) !important;
 }
 
+button.ut-nav-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+button.ut-nav-cta:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.ut-footer-sign-out {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ut-footer-sign-out:hover {
+  color: var(--ut-ocw-red);
+}
+
+.ut-footer-sign-out:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 /* Mobile nav toggle */
 .ut-nav-toggle {
   display: none;
@@ -343,6 +378,10 @@ input, textarea, select { font: inherit; }
   }
   .ut-nav-links a { height: 3rem; padding: 0 1.5rem; }
   .ut-nav-cta { margin: 0.75rem 1.5rem !important; }
+  button.ut-nav-cta {
+    width: calc(100% - 3rem);
+    box-sizing: border-box;
+  }
 }
 
 /* ─── Layout Utilities ───────────────────────────────────────────── */

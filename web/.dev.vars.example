@@ -4,3 +4,8 @@
 APP_ENV=development
 MOODLE_JWT_SECRET=dev-shared-secret-change-me
 MOODLE_WEBHOOK_HMAC_SECRET=dev-shared-secret-change-me
+
+# Cloudflare Stream (PEM from Azure Key Vault secret cf-stream-signing-key — paste, never commit).
+# CF_STREAM_SIGNING_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+# STREAM_SIGNING_KID=
+# STREAM_CUSTOMER_SUBDOMAIN=customer-

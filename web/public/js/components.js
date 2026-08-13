@@ -8,12 +8,39 @@
 const ROOT      = '/';
 const PAGES     = '';
 const LOGIN_URL = '/login';
+const DASHBOARD_URL = '/dashboard';
 
 function brandWordmark() {
   return `<span class="ut-brand-wordmark"><span class="ut-brand-primary">Understand</span><span class="ut-brand-tech">Tech</span></span>`;
 }
 
-function buildNav() {
+function isAuthenticated(el) {
+  return el?.getAttribute('data-authenticated') === 'true';
+}
+
+function accountNavItems(signedIn) {
+  if (signedIn) {
+    return `
+    <li><a href="${DASHBOARD_URL}" class="ut-nav-login">Dashboard</a></li>
+    <li><button type="button" class="ut-nav-cta ut-nav-sign-out" data-ut-sign-out>Sign out</button></li>`;
+  }
+  return `
+    <li><a href="${LOGIN_URL}" class="ut-nav-login">Log In</a></li>
+    <li><a href="${LOGIN_URL}" class="ut-nav-cta">Start Free Trial</a></li>`;
+}
+
+function accountFooterItems(signedIn) {
+  if (signedIn) {
+    return `
+          <li><a href="${DASHBOARD_URL}">Dashboard</a></li>
+          <li><button type="button" class="ut-footer-sign-out" data-ut-sign-out>Sign out</button></li>`;
+  }
+  return `
+          <li><a href="${LOGIN_URL}">Log In</a></li>
+          <li><a href="${LOGIN_URL}">Start Free Trial</a></li>`;
+}
+
+function buildNav(signedIn) {
   return `
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <nav class="ut-nav" aria-label="Main navigation">
@@ -47,13 +74,12 @@ function buildNav() {
     <li><a href="/gamification">Gamification</a></li>
     <li><a href="/pricing">Pricing</a></li>
     <li><a href="/about">About</a></li>
-    <li><a href="${LOGIN_URL}" class="ut-nav-login">Log In</a></li>
-    <li><a href="${LOGIN_URL}" class="ut-nav-cta">Start Free Trial</a></li>
+    ${accountNavItems(signedIn)}
   </ul>
 </nav>`;
 }
 
-function buildFooter() {
+function buildFooter(signedIn) {
   return `
 <footer class="ut-footer" role="contentinfo">
   <div class="ut-container">
@@ -95,8 +121,7 @@ function buildFooter() {
       <div class="ut-footer-col">
         <h4>Account</h4>
         <ul>
-          <li><a href="${LOGIN_URL}">Log In</a></li>
-          <li><a href="${LOGIN_URL}">Start Free Trial</a></li>
+${accountFooterItems(signedIn)}
           <li><a href="mailto:privacy@understandtech.app">Privacy Policy</a></li>
           <li><a href="mailto:legal@understandtech.app">Terms of Service</a></li>
         </ul>
@@ -115,13 +140,36 @@ function buildFooter() {
 </footer>`;
 }
 
+function bindSignOut() {
+  document.querySelectorAll('[data-ut-sign-out]').forEach((btn) => {
+    if (btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', async () => {
+      const label = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Signing out…';
+      try {
+        const res = await fetch('/api/auth/logout', { method: 'POST' });
+        if (!res.ok) throw new Error('logout failed');
+        window.location.href = LOGIN_URL;
+      } catch {
+        btn.disabled = false;
+        btn.textContent = label || 'Sign out';
+      }
+    });
+  });
+}
+
 /* Inject into page (works if script loads after DOMContentLoaded) */
 function injectChrome() {
   const navTarget = document.getElementById('ut-nav-placeholder');
-  if (navTarget) navTarget.outerHTML = buildNav();
+  const signedIn = isAuthenticated(navTarget) || isAuthenticated(document.getElementById('ut-footer-placeholder'));
+  if (navTarget) navTarget.outerHTML = buildNav(signedIn);
 
   const footerTarget = document.getElementById('ut-footer-placeholder');
-  if (footerTarget) footerTarget.outerHTML = buildFooter();
+  if (footerTarget) footerTarget.outerHTML = buildFooter(signedIn);
+
+  bindSignOut();
 }
 
 if (document.readyState === 'loading') {

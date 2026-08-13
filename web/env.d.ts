@@ -11,6 +11,12 @@ declare global {
     APP_ENV: string;
     MOODLE_JWT_SECRET: string;
     MOODLE_WEBHOOK_HMAC_SECRET: string;
+    /** Stream signing PEM from Key Vault `cf-stream-signing-key` (Wrangler secret). */
+    CF_STREAM_SIGNING_KEY: string;
+    /** Key ID from Cloudflare Stream → Settings → Signing keys. */
+    STREAM_SIGNING_KID: string;
+    /** e.g. customer-abc123 from Stream embed snippet. */
+    STREAM_CUSTOMER_SUBDOMAIN: string;
   }
 }
 

@@ -42,6 +42,16 @@ export default async function CoursePage({ params }: Props) {
     .from(schema.ctfLabs)
     .where(eq(schema.ctfLabs.courseId, course.id));
 
+  const practiceQuiz = await db
+    .select({
+      title: schema.quizzes.title,
+      xpAward: schema.quizzes.xpAward,
+      passPct: schema.quizzes.passPct,
+    })
+    .from(schema.quizzes)
+    .where(and(eq(schema.quizzes.courseId, course.id), eq(schema.quizzes.slug, "practice")))
+    .limit(1);
+
   const completedIds = new Set<string>();
   let masteryPct = 0;
   if (session) {
@@ -91,10 +101,39 @@ export default async function CoursePage({ params }: Props) {
             <Link href={`/courses/${slug}/tutor`} className="btn btn-primary">
               Open AI Tutor
             </Link>
+            {session && (
+              <Link href={`/courses/${slug}/study-plan`} className="btn btn-outline">
+                Study plan
+              </Link>
+            )}
+            {practiceQuiz[0] && (
+              <Link href={`/courses/${slug}/practice`} className="btn btn-outline">
+                Practice quiz
+              </Link>
+            )}
             <Link href="/dashboard" className="btn btn-outline">
               ← Dashboard
             </Link>
           </div>
+
+          {practiceQuiz[0] && (
+            <div className="ut-card" style={{ padding: "1.25rem", marginBottom: "0.5rem" }}>
+              <h2 className="ut-h4" style={{ margin: 0 }}>
+                {practiceQuiz[0].title}
+              </h2>
+              <p className="ut-body" style={{ margin: "0.5rem 0 0", color: "var(--ut-text-muted)" }}>
+                Quick MCQ check from the GIFT bank — pass at {practiceQuiz[0].passPct}% for up to +
+                {practiceQuiz[0].xpAward} XP.
+              </p>
+              <Link
+                href={`/courses/${slug}/practice`}
+                className="btn btn-primary"
+                style={{ marginTop: "1rem", display: "inline-block" }}
+              >
+                Start practice quiz →
+              </Link>
+            </div>
+          )}
 
           <h2 className="ut-h3" style={{ marginTop: "2rem" }}>
             Lessons ({lessons.length})

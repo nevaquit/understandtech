@@ -72,6 +72,8 @@ export const lessons = sqliteTable(
     slug: text("slug").notNull(),
     title: text("title").notNull(),
     htmlBody: text("html_body").notNull(),
+    /** Cloudflare Stream UID — signed server-side; never render raw in HTML. */
+    streamVideoId: text("stream_video_id"),
     sortOrder: integer("sort_order").notNull().default(0),
   },
   (table) => [unique().on(table.courseId, table.slug)],
@@ -223,6 +225,36 @@ export const tutorUsage = sqliteTable("tutor_usage", {
   tier: text("tier"),
   createdAt: text("created_at").notNull().default("(datetime('now'))"),
 });
+
+export const quizzes = sqliteTable(
+  "quizzes",
+  {
+    id: text("id").primaryKey().notNull(),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    passPct: integer("pass_pct").notNull().default(70),
+    xpAward: integer("xp_award").notNull().default(50),
+  },
+  (table) => [unique().on(table.courseId, table.slug)],
+);
+
+export const quizQuestions = sqliteTable(
+  "quiz_questions",
+  {
+    id: text("id").primaryKey().notNull(),
+    quizId: text("quiz_id")
+      .notNull()
+      .references(() => quizzes.id, { onDelete: "cascade" }),
+    prompt: text("prompt").notNull(),
+    choicesJson: text("choices_json").notNull(),
+    correctIndex: integer("correct_index").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [index("idx_quiz_questions_quiz").on(table.quizId)],
+);
 
 export const ctfLabs = sqliteTable(
   "ctf_labs",

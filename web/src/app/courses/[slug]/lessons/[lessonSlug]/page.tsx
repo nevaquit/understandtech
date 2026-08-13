@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { and, eq } from "drizzle-orm";
 import { CompleteLessonButton } from "@/components/CompleteLessonButton";
+import { LessonHtmlPager } from "@/components/LessonHtmlPager";
 import { SiteChrome } from "@/components/SiteChrome";
+import { StreamPlayer } from "@/components/StreamPlayer";
 import { getSessionFromCookies } from "@/lib/auth/session";
 import { getDb, schema } from "@/lib/db";
+import { signStreamUrls } from "@/lib/stream/sign";
 
 type Props = { params: Promise<{ slug: string; lessonSlug: string }> };
 
@@ -45,6 +48,16 @@ export default async function LessonPage({ params }: Props) {
     completed = rows.length > 0;
   }
 
+  let streamIframeSrc: string | null = null;
+  if (session && lesson.streamVideoId?.trim()) {
+    try {
+      const signed = await signStreamUrls(lesson.streamVideoId.trim());
+      streamIframeSrc = signed.iframeUrl;
+    } catch {
+      streamIframeSrc = null;
+    }
+  }
+
   return (
     <SiteChrome>
       <main
@@ -63,15 +76,22 @@ export default async function LessonPage({ params }: Props) {
               Ask AI Tutor
             </Link>
           </div>
-          <article
-            className="ut-card"
-            style={{ padding: "1.5rem", lineHeight: 1.75 }}
-            dangerouslySetInnerHTML={{ __html: lesson.htmlBody }}
-          />
-          <CompleteLessonButton
-            courseSlug={slug}
-            lessonSlug={lessonSlug}
-            initiallyComplete={completed}
+          {streamIframeSrc ? (
+            <StreamPlayer
+              courseSlug={slug}
+              lessonSlug={lessonSlug}
+              initialIframeSrc={streamIframeSrc}
+            />
+          ) : null}
+          <LessonHtmlPager
+            html={lesson.htmlBody}
+            footer={
+              <CompleteLessonButton
+                courseSlug={slug}
+                lessonSlug={lessonSlug}
+                initiallyComplete={completed}
+              />
+            }
           />
         </div>
       </main>

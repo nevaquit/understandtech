@@ -3,42 +3,52 @@
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Script from "next/script";
+import { safeNextPath } from "@/lib/auth/safe-next";
 
 type Mode = "login" | "register" | "claim";
 
 export default function LoginClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = useMemo(() => {
-    const n = searchParams.get("next");
-    return n && n.startsWith("/") ? n : "/dashboard";
-  }, [searchParams]);
+  const nextPath = useMemo(
+    () => safeNextPath(searchParams.get("next")),
+    [searchParams],
+  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<Mode>("login");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    setBusy(true);
     const path =
       mode === "login"
         ? "/api/auth/login"
         : mode === "register"
           ? "/api/auth/register"
           : "/api/auth/set-password";
-    const res = await fetch(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    if (!res.ok) {
-      const data = (await res.json()) as { error?: string };
-      setError(data.error ?? "Request failed");
-      return;
+    try {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        setError(data.error ?? "Request failed");
+        return;
+      }
+      router.push(nextPath);
+      router.refresh();
+    } catch {
+      setError("Network error — please try again.");
+    } finally {
+      setBusy(false);
     }
-    router.push(nextPath);
   }
 
   const title =
@@ -52,7 +62,7 @@ export default function LoginClient() {
 
   return (
     <>
-      <div id="ut-nav-placeholder" />
+      <div id="ut-nav-placeholder" data-authenticated="false" />
       <main
         id="main-content"
         className="ut-section"
@@ -71,6 +81,7 @@ export default function LoginClient() {
               <input
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 style={{
@@ -90,6 +101,7 @@ export default function LoginClient() {
                 type="password"
                 required
                 minLength={8}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 style={{
@@ -104,10 +116,18 @@ export default function LoginClient() {
               />
             </label>
             {error && (
-              <p style={{ color: "var(--ut-ocw-red)", marginBottom: "1rem" }}>{error}</p>
+              <p role="alert" style={{ color: "var(--ut-ocw-red)", marginBottom: "1rem" }}>
+                {error}
+              </p>
             )}
-            <button type="submit" className="btn btn-primary" style={{ width: "100%" }}>
-              {cta}
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ width: "100%" }}
+              disabled={busy}
+              aria-busy={busy}
+            >
+              {busy ? "Please wait…" : cta}
             </button>
           </form>
           <div style={{ display: "grid", gap: "0.5rem", marginTop: "1rem" }}>
@@ -129,7 +149,7 @@ export default function LoginClient() {
           </div>
         </div>
       </main>
-      <div id="ut-footer-placeholder" />
+      <div id="ut-footer-placeholder" data-authenticated="false" />
       <Script src="/js/components.js" strategy="afterInteractive" />
       <Script src="/js/main.js" strategy="afterInteractive" />
     </>
