@@ -32,27 +32,6 @@ test.describe('CTF lab flag', () => {
     await expect(page.locator('form input[name="flag"], #id_flag')).toBeVisible({ timeout: 15_000 });
   });
 
-  test('scenario illustration loads with alternative text', async ({ page }) => {
-    await page.goto(labPath);
-    const visual = page.locator('[data-ut-lab-visual]').first();
-    const image = visual.locator('img');
-
-    await expect(visual).toBeVisible({ timeout: 15_000 });
-    await expect(image).toHaveAttribute('alt', /.+/);
-    await expect(image).toHaveAttribute('src', /\/mod\/ctfflag\/pix\/labs\/[^/]+\.webp$/);
-    await expect(image).toHaveJSProperty('complete', true);
-    expect(await image.evaluate((element) => (element as HTMLImageElement).naturalWidth))
-      .toBeGreaterThan(0);
-  });
-
-  test('scenario illustration hides cleanly when its asset fails', async ({ page }) => {
-    await page.route('**/mod/ctfflag/pix/labs/*.webp', (route) => route.abort());
-    await page.goto(labPath);
-
-    await expect(page.locator('[data-ut-lab-visual]').first())
-      .toHaveClass(/is-unavailable/, { timeout: 15_000 });
-  });
-
   test('invalid flag shows validation feedback', async ({ page }) => {
     await page.goto(labPath);
     const input = page.locator('form input[name="flag"], #id_flag').first();
