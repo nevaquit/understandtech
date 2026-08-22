@@ -388,6 +388,27 @@ define([], function() {
         }
     };
 
+    /**
+     * Hide an unavailable visual without hiding the scenario content.
+     *
+     * @return {void}
+     */
+    const initVisuals = () => {
+        document.querySelectorAll('[data-ut-lab-visual]').forEach((visual) => {
+            const image = visual.querySelector('img');
+            const hideVisual = () => visual.classList.add('is-unavailable');
+            if (!image) {
+                hideVisual();
+                return;
+            }
+            if (image.complete && image.naturalWidth === 0) {
+                hideVisual();
+                return;
+            }
+            image.addEventListener('error', hideVisual, {once: true});
+        });
+    };
+
     const REGISTRY = {
         'siem-triage': initSiemTriage,
         'phishing-analysis': initPhishing,
@@ -404,6 +425,7 @@ define([], function() {
      * @return {void}
      */
     const init = () => {
+        initVisuals();
         document.querySelectorAll('.ut-lab-content[data-ut-lab]').forEach((root) => {
             const type = root.getAttribute('data-ut-lab');
             if (type && REGISTRY[type]) {
